@@ -45,6 +45,7 @@ echar ([\\][tbnrf"'\\])
 uchar ("\\u"hex hex hex hex)
 singlequotedstringval ([^\x27\x5C\xA\xD])+
 doublequotedstringval ([^\x22\x5C\xA\xD])+
+doublequotedstring_specialval (\\[\'\"\\])+
 bnodeval [A-Za-z0-9_-]+
 
 
@@ -63,6 +64,7 @@ bnodeval [A-Za-z0-9_-]+
 	BEGIN(doublequotedstring);
 }
 <doublequotedstring>{doublequotedstringval} {}
+<doublequotedstring>{doublequotedstring_specialval} {}
 <INITIAL>"\'" {
 	yylval.myterm.val = yytext + 1;
 	BEGIN(singlequotedstring);

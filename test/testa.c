@@ -42,6 +42,7 @@ static bool test00(){
 		return false;
 	}
 	err = nquads_parse(inputdata, (TripleHandler*) myhandler, NULL);
+	//'{"literals":[null,true,false],"numbers":[333333333.3333333,1e+30,4.5,0.002,1e-27],"string":"€$\\u000f\\nA\'B\\"\\\\\\\\\\"/"}'
 	free(inputdata);
 	if(err != 0){
 		fprintf(stderr, "nquads_parse returned failure\n");

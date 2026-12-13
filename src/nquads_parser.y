@@ -126,14 +126,44 @@ int nquads_parse_file(const char* filename, TripleHandler* triplehandler, void* 
 	return err;
 }
 
+
+static char* MyTerm2value(MyTerm x){
+	char* ret;
+	ret = malloc(x.len + 1);
+	if(x.type == 2 || x.type == 3){
+		size_t j=0;
+		for(size_t i=0; i<x.len-1; i++){
+			switch(x.val[i]){
+				case '\\':
+					ret[j]=x.val[i+1];
+					i++;
+					break;
+				default:
+					ret[j]=x.val[i];
+			}
+			j++;
+		}
+		ret[j] = x.val[x.len-1];
+		ret[j+1] = '\0';
+	} else {
+		sprintf(ret, "%.*s", x.len, x.val);
+	}
+	return ret;
+}
+
+static char* MyTerm2suffix(MyTerm x){
+	char* ret;
+	ret = malloc(x.suffix_len + 1);
+	sprintf(ret, "%.*s", x.suffix_len, x.suffix);
+	return ret;
+}
+
+
 void my_send_triple(MyTerm subj_term, MyTerm pred_term, MyTerm obj_term){
 	char *subj, *pred, *obj, *obj_suffix;
-	subj = malloc(subj_term.len + 1);
-	sprintf(subj, "%.*s", subj_term.len, subj_term.val);
-	pred = malloc(pred_term.len + 1);
-	sprintf(pred, "%.*s", pred_term.len, pred_term.val);
-	obj = malloc(obj_term.len + 1);
-	sprintf(obj, "%.*s", obj_term.len, obj_term.val);
+	subj = MyTerm2value(subj_term);
+	pred = MyTerm2value(pred_term);
+	obj = MyTerm2value(obj_term);
 	if(obj_term.suffix != NULL){
 		obj_suffix = malloc(obj_term.suffix_len + 1);
 		sprintf(obj_suffix, "%.*s", obj_term.suffix_len,
@@ -152,14 +182,13 @@ void my_send_triple(MyTerm subj_term, MyTerm pred_term, MyTerm obj_term){
 	free(obj_suffix);
 }
 
-void my_send_quad(MyTerm subj_term, MyTerm pred_term, MyTerm obj_term, MyTerm graph_term){
+void my_send_quad(MyTerm subj_term, MyTerm pred_term, MyTerm obj_term, MyTerm graph_term)
+{
 	char *subj, *pred, *obj, *obj_suffix, *graph;
-	subj = malloc(subj_term.len + 1);
-	sprintf(subj, "%.*s", subj_term.len, subj_term.val);
-	pred = malloc(pred_term.len + 1);
-	sprintf(pred, "%.*s", pred_term.len, pred_term.val);
-	obj = malloc(obj_term.len + 1);
-	sprintf(obj, "%.*s", obj_term.len, obj_term.val);
+	subj = MyTerm2value(subj_term);
+	pred = MyTerm2value(pred_term);
+	obj = MyTerm2value(obj_term);
+	graph = MyTerm2value(graph_term);
 	if(obj_term.suffix != NULL){
 		obj_suffix = malloc(obj_term.suffix_len + 1);
 		sprintf(obj_suffix, "%.*s", obj_term.suffix_len,
@@ -167,8 +196,6 @@ void my_send_quad(MyTerm subj_term, MyTerm pred_term, MyTerm obj_term, MyTerm gr
 	} else {
 		obj_suffix = NULL;
 	}
-	graph = malloc(graph_term.len + 1);
-	sprintf(graph, "%.*s", graph_term.len, graph_term.val);
 	my_triplehandler(
 		subj, subj_term.type,
 		pred,
