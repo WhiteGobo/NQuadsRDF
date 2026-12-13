@@ -129,10 +129,10 @@ int nquads_parse_file(const char* filename, TripleHandler* triplehandler, void* 
 
 static char* MyTerm2value(MyTerm x){
 	char* ret;
-	ret = malloc(x.len + 1);
+	ret = malloc(x.len + 2);
 	if(x.type == 2 || x.type == 3){
 		size_t j=0;
-		for(size_t i=0; i<x.len-1; i++){
+		for(size_t i=0; i<x.len; i++){
 			switch(x.val[i]){
 				case '\\':
 					ret[j]=x.val[i+1];
@@ -143,7 +143,7 @@ static char* MyTerm2value(MyTerm x){
 			}
 			j++;
 		}
-		ret[j] = x.val[x.len-1];
+		ret[j] = x.val[x.len];
 		ret[j+1] = '\0';
 	} else {
 		sprintf(ret, "%.*s", x.len, x.val);
