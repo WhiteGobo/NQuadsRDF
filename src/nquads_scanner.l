@@ -72,11 +72,11 @@ bnodeval [A-Za-z0-9_-]+
 }
 <singlequotedstring>{singlequotedstringval} {}
 <doublequotedstring>"\"^^<" {
-	yylval.myterm.len = yytext - yylval.myterm.val;
+	yylval.myterm.len = yytext - yylval.myterm.val - 1;
 	BEGIN(iriref_type_literal);
 }
 <singlequotedstring>"\'^^<" {
-	yylval.myterm.len = yytext - yylval.myterm.val;
+	yylval.myterm.len = yytext - yylval.myterm.val - 1;
 	BEGIN(iriref_type_literal);
 }
 <iriref_type_literal>{irirefval} {

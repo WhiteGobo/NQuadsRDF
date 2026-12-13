@@ -52,7 +52,11 @@ static int8_t myhandler(const char* subject, uint8_t subject_type,
 	myprint(0, predicate, NULL);
 	fprintf(stderr, " ");
 	myprint(object_type, object, object_suffix);
-	fprintf(stderr, ".\n");
+	if(graph_id != NULL){
+		fprintf(stderr, " ");
+		myprint(graph_type, graph_id, NULL);
+	}
+	fprintf(stderr, " .\n");
 	return 0;
 }
 

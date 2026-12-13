@@ -10,7 +10,7 @@ target_link_libraries(NQuadsRDF_testa
 
 set(testsuffix "NQuadsRDF::")
 
-foreach(x IN ITEMS "00" "01" "02")
+foreach(x IN ITEMS "00" "01" "02" "03")
 	set(testname "${testsuffix}test${x}")
 	add_test(NAME "${testname}" COMMAND NQuadsRDF_testa
 		ARGS
