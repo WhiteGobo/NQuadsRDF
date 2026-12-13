@@ -30,6 +30,7 @@ whitesp [ \t]
 
 local ([_][:][A-Za-z][A-Za-z0-9]*)
 pname ([A-Za-z][A-Za-z0-9]*)
+lang ([A-Za-z][A-Za-z0-9\-]*)
 
 hex [a-zA-Z0-9]
 esc [_~.-!$&'()*+,;=/?#@%]
@@ -88,15 +89,16 @@ bnodeval [A-Za-z0-9_-]+
 
 
 <doublequotedstring>"\"@" {
+	yylval.myterm.type = 3;
 	yylval.myterm.len = yytext - yylval.myterm.val;
 	BEGIN(lang_literal);
 }
 <singlequotedstring>"\'@" {
+	yylval.myterm.type = 3;
 	yylval.myterm.len = yytext - yylval.myterm.val;
 	BEGIN(lang_literal);
 }
-<lang_literal>{pname} {
-	yylval.myterm.type = 3;
+<lang_literal>{lang} {
 	yylval.myterm.suffix = yytext;
 	yylval.myterm.suffix_len = yyleng;
 	BEGIN(INITIAL);
