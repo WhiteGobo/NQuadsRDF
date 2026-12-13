@@ -24,7 +24,7 @@ NQuadsSerializer* NQuadsRDF_SER_start(){
 }
 
 
-int64_t NQuads_SER_add(const char* subject, uint8_t subject_type,
+int8_t NQuads_SER_add(const char* subject, uint8_t subject_type,
                 const char* predicate,
                 const char* object, const char* object_suffix,
                 uint8_t object_type,
