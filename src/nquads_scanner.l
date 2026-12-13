@@ -90,12 +90,12 @@ bnodeval [A-Za-z0-9_-]+
 
 <doublequotedstring>"\"@" {
 	yylval.myterm.type = 3;
-	yylval.myterm.len = yytext - yylval.myterm.val;
+	yylval.myterm.len = yytext - yylval.myterm.val-1;
 	BEGIN(lang_literal);
 }
 <singlequotedstring>"\'@" {
 	yylval.myterm.type = 3;
-	yylval.myterm.len = yytext - yylval.myterm.val;
+	yylval.myterm.len = yytext - yylval.myterm.val-1;
 	BEGIN(lang_literal);
 }
 <lang_literal>{lang} {
