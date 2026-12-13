@@ -20,6 +20,8 @@ void nquads_scanner_tidy_up();
 ReleaseList *release_list = NULL;
 %}
 
+%option noyywrap
+
 letter [a-zA-Z]
 digit [0-9]
 alfa [a-zA-Z0-9_]
@@ -64,10 +66,6 @@ bnodeval [A-Za-z0-9_-]+
 "\n" {yylineno++;}
 
 %%
-
-int yywrap() { /* need this to avoid link problem */
-	return 1;
-}
 
 char* gen_string(const char* input, size_t length){
 	ReleaseList* tmp = malloc(sizeof(ReleaseList));
