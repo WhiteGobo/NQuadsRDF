@@ -122,6 +122,7 @@ bnodeval [A-Za-z0-9_-]+
 }
 
 <INITIAL>{local} {
+	yylval.myterm.type = 1;
 	yylval.myterm.val = yytext+2;
 	yylval.myterm.len = yyleng-2;
 	yylval.myterm.suffix = NULL;

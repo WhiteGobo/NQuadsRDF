@@ -24,6 +24,22 @@ int main(int argc, char *argv[]){
 	exit(err);
 }
 
+static void myprint(uint8_t type, const char* val, const char* suf){
+	switch(type){
+		case 0:
+			fprintf(stderr, "<%s>", val);
+			break;
+		case 1:
+			fprintf(stderr, "_:%s", val);
+			break;
+		case 2:
+			fprintf(stderr, "\"%s\"^^<%s>", val, suf);
+			break;
+		case 3:
+			fprintf(stderr, "\"%s\"@%s", val, suf);
+			break;
+	}
+}
 static int8_t myhandler(const char* subject, uint8_t subject_type,
                 const char* predicate,
                 const char* object, const char* object_suffix,
@@ -31,7 +47,12 @@ static int8_t myhandler(const char* subject, uint8_t subject_type,
                 const char* graph_id, uint8_t graph_type,
                 NQuadsSerializer* serializer)
 {
-	fprintf(stderr, "%s %s %s.\n", subject, predicate, object);
+	myprint(subject_type, subject, NULL);
+	fprintf(stderr, " ");
+	myprint(0, predicate, NULL);
+	fprintf(stderr, " ");
+	myprint(object_type, object, object_suffix);
+	fprintf(stderr, ".\n");
 	return 0;
 }
 
@@ -42,7 +63,6 @@ static bool test00(){
 		return false;
 	}
 	err = nquads_parse(inputdata, (TripleHandler*) myhandler, NULL);
-	//'{"literals":[null,true,false],"numbers":[333333333.3333333,1e+30,4.5,0.002,1e-27],"string":"€$\\u000f\\nA\'B\\"\\\\\\\\\\"/"}'
 	free(inputdata);
 	if(err != 0){
 		fprintf(stderr, "nquads_parse returned failure\n");
