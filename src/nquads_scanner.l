@@ -2,7 +2,7 @@
  * https://www.w3.org/TR/turtle/#grammar-production-IRIREF
  */
 
-%Start iriref doublequoted singlequoted bnode
+%Start doublequotedstring singlequotedstring iriref_type_literal local lang_literal
 %{
 #include "term.h"
 #include "nquads_parser.h"
@@ -21,12 +21,15 @@ ReleaseList *release_list = NULL;
 %}
 
 %option noyywrap
+%option header-file="nquads_scanner.h"
 
 letter [a-zA-Z]
 digit [0-9]
 alfa [a-zA-Z0-9_]
 whitesp [ \t]
 
+local ([_][:][A-Za-z][A-Za-z0-9]*)
+pname ([A-Za-z][A-Za-z0-9]*)
 
 hex [a-zA-Z0-9]
 esc [_~.-!$&'()*+,;=/?#@%]
@@ -34,36 +37,106 @@ notiri [#x00-#x20<>"{}|^`\\]
 pncharsbase [A-Z] | [a-z] | [#x00C0-#x00D6] | [#x00D8-#x00F6] | [#x00F8-#x02FF] | [#x0370-#x037D] | [#x037F-#x1FFF] | [#x200C-#x200D] | [#x2070-#x218F] | [#x2C00-#x2FEF] | [#x3001-#xD7FF] | [#xF900-#xFDCF] | [#xFDF0-#xFFFD] | [#x10000-#xEFFFF]
 
 
-irirefval [^\x00-\x20<>"{}|^`\\]+
+anglebrackiri (<[^\x00-\x20<>"{}|^`\\]+>)
+
+irirefval ([^\x00-\x20<>"{}|^`\\]+>)
 langstring [a-zA-Z\-]+
 echar ([\\][tbnrf"'\\])
 uchar ("\\u"hex hex hex hex)
-singlequotedstring ([^\x27\x5C\xA\xD])+
-doublequotedstring ([^\x22\x5C\xA\xD])+
+singlequotedstringval ([^\x27\x5C\xA\xD])+
+doublequotedstringval ([^\x22\x5C\xA\xD])+
 bnodeval [A-Za-z0-9_-]+
 
 
 %%
-<INITIAL>"<" BEGIN(iriref);
-<iriref>{irirefval} {yylval.string_val = gen_string(yytext, yyleng); return IRIREF_T;}
-<iriref>">" BEGIN(INITIAL);
+<INITIAL>{anglebrackiri} {
+	yylval.myterm.type = 0;
+	yylval.myterm.val = yytext + 1;
+	yylval.myterm.len = yyleng - 2;
+	yylval.myterm.suffix = NULL;
+	yylval.myterm.suffix_len = 0;
+	return IRIREF_T;
+}
 
-<INITIAL>"\"" BEGIN(doublequoted);
-<doublequoted>{doublequotedstring} {yylval.string_val = gen_string(yytext, yyleng); return STRING_T;}
-<doublequoted>"\"" BEGIN(INITIAL);
-<INITIAL>"\'" BEGIN(singlequoted);
-<singlequoted>{singlequotedstring} {yylval.string_val = gen_string(yytext, yyleng); return STRING_T;}
-<singlequoted>"\'" BEGIN(INITIAL);
-<INITIAL>"^""^" {return DOUBLECARET;}
-<INITIAL>"@" {return ATSIGN;}
-<INITIAL>{langstring} {yylval.string_val = gen_string(yytext, yyleng); return STRING_T;}
+<INITIAL>"\"" {
+	yylval.myterm.val = yytext + 1;
+	BEGIN(doublequotedstring);
+}
+<doublequotedstring>{doublequotedstringval} {}
+<INITIAL>"\'" {
+	yylval.myterm.val = yytext + 1;
+	BEGIN(singlequotedstring);
+}
+<singlequotedstring>{singlequotedstringval} {}
+<doublequotedstring>"\"^^<" {
+	yylval.myterm.len = yytext - yylval.myterm.val;
+	BEGIN(iriref_type_literal);
+}
+<singlequotedstring>"\'^^<" {
+	yylval.myterm.len = yytext - yylval.myterm.val;
+	BEGIN(iriref_type_literal);
+}
+<iriref_type_literal>{irirefval} {
+	yylval.myterm.type = 2;
+	yylval.myterm.suffix = yytext;
+	yylval.myterm.suffix_len = yyleng - 1;
+	BEGIN(INITIAL);
+	return TYPEDLITERAL_T;
+}
 
-<INITIAL>"_"":" BEGIN(bnode);
-<bnode>{bnodeval} {yylval.string_val = gen_string(yytext, yyleng); return BNODE_T;}
-<bnode>{whitesp} BEGIN(INITIAL);
+
+<doublequotedstring>"\"@" {
+	yylval.myterm.len = yytext - yylval.myterm.val;
+	BEGIN(lang_literal);
+}
+<singlequotedstring>"\'@" {
+	yylval.myterm.len = yytext - yylval.myterm.val;
+	BEGIN(lang_literal);
+}
+<lang_literal>{pname} {
+	yylval.myterm.type = 3;
+	yylval.myterm.suffix = yytext;
+	yylval.myterm.suffix_len = yyleng;
+	BEGIN(INITIAL);
+	return LANGLITERAL_T;
+}
+
+
+<doublequotedstring>"\"" {
+	yylval.myterm.len = yytext - yylval.myterm.val - 1;
+	yylval.myterm.type = 2;
+	yylval.myterm.suffix = NULL;
+	yylval.myterm.suffix_len = 0;
+	BEGIN(INITIAL);
+	return TYPEDLITERAL_T;
+}
+<singlequotedstring>"\'" {
+	yylval.myterm.len = yytext - yylval.myterm.val - 1;
+	yylval.myterm.type = 2;
+	yylval.myterm.suffix = NULL;
+	yylval.myterm.suffix_len = 0;
+	BEGIN(INITIAL);
+	return TYPEDLITERAL_T;
+}
+
+<INITIAL>{local} {
+	yylval.myterm.val = yytext+2;
+	yylval.myterm.len = yyleng-2;
+	yylval.myterm.suffix = NULL;
+	yylval.myterm.suffix_len = 0;
+	BEGIN(INITIAL);
+	return BNODE_T;
+}
+
 <INITIAL>{whitesp}* {}
 <INITIAL>"\." {return END_TRIPLE;}
 "\n" {yylineno++;}
+
+. {
+	//yyerror(yyscanner, "Unhandled symbol");
+	yyerror("Unhandled symbol");
+	yyterminate();
+}
 
 %%
 

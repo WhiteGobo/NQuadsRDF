@@ -6,6 +6,14 @@
 #include <stdio.h>
 #include <string.h>
 
+typedef struct s_MyTerm {
+	unsigned int type;
+	const char* val;
+	size_t len;
+	const char* suffix;
+	size_t suffix_len;
+} MyTerm;
+
 int yyerror(char *s);
 int yylex(void);
 
@@ -14,34 +22,38 @@ static void* my_triplehandler_context;
 
 extern void nquads_scanner_tidy_up();
 
-Term* new_term(char*, char*, TERMTYPE);
-Term* new_term2(char*, char*, TERMTYPE);
-void my_send_triple(Term* subject, char* predicate, Term* object);
-void my_send_quad(Term* subject, char* predicate, Term* object, Term* graphid);
+void my_send_triple(MyTerm subject, MyTerm predicate, MyTerm object);
+void my_send_quad(MyTerm subj, MyTerm pred, MyTerm obj, MyTerm graph);
 
 %}
+
+%code requires{
+  typedef struct s_MyTerm {
+    unsigned int type;
+    const char* val;
+    size_t len;
+    const char* suffix;
+    size_t suffix_len;
+  } MyTerm;
+}
 
 %union{
   Term*		term_val;
   char*		string_val;
+  MyTerm	myterm;
 }
+
+
 
 %start	statements
 
-%token	<string_val>	IRIREF_T
-%token	<string_val>	BNODE_T
-%token	<string_val>	STRING_T
-%type	<term_val>	subject
-%type	<string_val>	predicate
-%type	<term_val>	object
-%type	<term_val>	graphid
-%type	<term_val>	langliteral
-%type	<term_val>	typedliteral
+%token	<myterm>	IRIREF_T
+%token	<myterm>	BNODE_T
+%token	<myterm>	STRING_T TYPEDLITERAL_T LANGLITERAL_T
+%type	<myterm>	subject predicate object graphid langliteral typedliteral
 %left	END_TRIPLE
 %left	ATSIGN
 %left	DOUBLECARET
-
-%destructor {free($$);} subject object graphid
 
 %%
 
@@ -53,23 +65,19 @@ statements:	/* empty */
 quad:		subject predicate object graphid END_TRIPLE {my_send_quad($1, $2, $3, $4);};
 triple:		subject predicate object END_TRIPLE {my_send_triple($1, $2, $3);};
 
-subject:	IRIREF_T { $$ = new_term($1, NULL, URI); }
-		| BNODE_T { $$ = new_term($1, NULL, BNODE); };
+subject:	IRIREF_T | BNODE_T ;
 
 predicate:	IRIREF_T ;
 
-object:		IRIREF_T { $$ = new_term($1, NULL, URI); }
-		| BNODE_T { $$ = new_term($1 , NULL, BNODE); }
-		| langliteral
-		| typedliteral ;
+object:		IRIREF_T
+		| BNODE_T
+		| LANGLITERAL_T
+		| TYPEDLITERAL_T ;
 
-graphid:	IRIREF_T { $$ = new_term($1, NULL, URI); }
-		| BNODE_T { $$ = new_term($1, NULL, BNODE); };
+graphid:	IRIREF_T
+		| BNODE_T;
 
-langliteral:	STRING_T ATSIGN STRING_T { $$ = new_term($1, $3, LANGLITERAL); } ;
 
-typedliteral:	STRING_T DOUBLECARET IRIREF_T { $$ = new_term($1, $3, TYPEDLITERAL); }
-		| STRING_T { $$ = new_term($1, NULL, TYPEDLITERAL); } ;
 
 %%
 
@@ -118,31 +126,57 @@ int nquads_parse_file(const char* filename, TripleHandler* triplehandler, void* 
 	return err;
 }
 
-void my_send_triple(Term* subject, char* predicate, Term* object){
+void my_send_triple(MyTerm subj_term, MyTerm pred_term, MyTerm obj_term){
+	char *subj, *pred, *obj, *obj_suffix;
+	subj = malloc(subj_term.len + 1);
+	sprintf(subj, "%.*s", subj_term.len, subj_term.val);
+	pred = malloc(pred_term.len + 1);
+	sprintf(pred, "%.*s", pred_term.len, pred_term.val);
+	obj = malloc(obj_term.len + 1);
+	sprintf(obj, "%.*s", obj_term.len, obj_term.val);
+	if(obj_term.suffix != NULL){
+		obj_suffix = malloc(obj_term.suffix_len + 1);
+		sprintf(obj_suffix, "%.*s", obj_term.suffix_len,
+						obj_term.suffix);
+	} else {
+		obj_suffix = NULL;
+	}
 	my_triplehandler(
-		subject->value, subject->type,
-		predicate,
-		object->value, object->suffix, object->type,
+		subj, subj_term.type,
+		pred,
+		obj, obj_suffix, obj_term.type,
 		NULL, BNODE, my_triplehandler_context);
-	free(subject);
-	free(object);
+	free(subj);
+	free(pred);
+	free(obj);
+	free(obj_suffix);
 }
 
-void my_send_quad(Term* subject, char* predicate, Term* object, Term* graph){
+void my_send_quad(MyTerm subj_term, MyTerm pred_term, MyTerm obj_term, MyTerm graph_term){
+	char *subj, *pred, *obj, *obj_suffix, *graph;
+	subj = malloc(subj_term.len + 1);
+	sprintf(subj, "%.*s", subj_term.len, subj_term.val);
+	pred = malloc(pred_term.len + 1);
+	sprintf(pred, "%.*s", pred_term.len, pred_term.val);
+	obj = malloc(obj_term.len + 1);
+	sprintf(obj, "%.*s", obj_term.len, obj_term.val);
+	if(obj_term.suffix != NULL){
+		obj_suffix = malloc(obj_term.suffix_len + 1);
+		sprintf(obj_suffix, "%.*s", obj_term.suffix_len,
+						obj_term.suffix);
+	} else {
+		obj_suffix = NULL;
+	}
+	graph = malloc(graph_term.len + 1);
+	sprintf(graph, "%.*s", graph_term.len, graph_term.val);
 	my_triplehandler(
-		subject->value, subject->type,
-		predicate,
-		object->value, object->suffix, object->type,
-		graph->value, graph->type, my_triplehandler_context);
-	free(subject);
-	free(object);
+		subj, subj_term.type,
+		pred,
+		obj, obj_suffix, obj_term.type,
+		graph, graph_term.type, my_triplehandler_context);
+	free(subj);
+	free(pred);
+	free(obj);
+	free(obj_suffix);
 	free(graph);
-}
-
-Term* new_term(char* value, char* suffix, TERMTYPE type){
-	Term* new = malloc(sizeof(Term));
-	new->value = value;
-	new->suffix = suffix;
-	new->type = type;
-	return new;
 }
