@@ -38,9 +38,8 @@ notiri [#x00-#x20<>"{}|^`\\]
 pncharsbase [A-Z] | [a-z] | [#x00C0-#x00D6] | [#x00D8-#x00F6] | [#x00F8-#x02FF] | [#x0370-#x037D] | [#x037F-#x1FFF] | [#x200C-#x200D] | [#x2070-#x218F] | [#x2C00-#x2FEF] | [#x3001-#xD7FF] | [#xF900-#xFDCF] | [#xFDF0-#xFFFD] | [#x10000-#xEFFFF]
 
 
-anglebrackiri (<[^\x00-\x20<>"{}|-^`\\]+>)
+anglebrackiri ([^\x00-\x20<>"{}|^`\\])
 
-irirefval ([^\x00-\x20<>"{}|^`\\]+>)
 langstring [a-zA-Z\-]+
 echar ([\\][tbnrf"'\\])
 uchar ("\\u"hex hex hex hex)
@@ -56,7 +55,7 @@ cont [\x80-\xBF]
 
 
 %%
-<INITIAL>{anglebrackiri} {
+<INITIAL>(<{anglebrackiri}+>) {
 	yylval.myterm.type = 0;
 	yylval.myterm.val = yytext + 1;
 	yylval.myterm.len = yyleng - 2;
@@ -91,7 +90,7 @@ cont [\x80-\xBF]
 	yylval.myterm.len = yytext - yylval.myterm.val;
 	BEGIN(iriref_type_literal);
 }
-<iriref_type_literal>{irirefval} {
+<iriref_type_literal>({anglebrackiri}+>) {
 	yylval.myterm.type = 2;
 	yylval.myterm.suffix = yytext;
 	yylval.myterm.suffix_len = yyleng - 1;
