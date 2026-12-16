@@ -72,7 +72,9 @@ cont [\x80-\xBF]
 <doublequotedstring>({start3}{cont}{cont})+ {}
 <doublequotedstring>({start4}{cont}{cont}{cont})+ {}
 <doublequotedstring>([\x20\x21\x23-\x5B\x5D-\x7F])+ {}
-<doublequotedstring>(\\[\'\"\\nt]) {}
+<doublequotedstring>(\\[\'\"\\nt])+ {}
+<doublequotedstring>(\\u{hex}{hex}{hex}{hex})+ {}
+<doublequotedstring>(\\U{hex}{hex}{hex}{hex}{hex}{hex}{hex}{hex})+ {}
 <INITIAL>"\'" {
 	yylval.myterm.val = yytext + 1;
 	BEGIN(singlequotedstring);
@@ -82,6 +84,8 @@ cont [\x80-\xBF]
 <singlequotedstring>({start4}{cont}{cont}{cont})+ {}
 <singlequotedstring>([\x20\x21\x23-\x26\x28-\x5B\x5D-\x7F])+ {}
 <singlequotedstring>(\\[\'\"\\nt]) {}
+<singlequotedstring>(\\u{hex}{hex}{hex}{hex})+ {}
+<singlequotedstring>(\\U{hex}{hex}{hex}{hex}{hex}{hex}{hex}{hex})+ {}
 <doublequotedstring>"\"^^<" {
 	yylval.myterm.len = yytext - yylval.myterm.val;
 	BEGIN(iriref_type_literal);
