@@ -38,16 +38,21 @@ notiri [#x00-#x20<>"{}|^`\\]
 pncharsbase [A-Z] | [a-z] | [#x00C0-#x00D6] | [#x00D8-#x00F6] | [#x00F8-#x02FF] | [#x0370-#x037D] | [#x037F-#x1FFF] | [#x200C-#x200D] | [#x2070-#x218F] | [#x2C00-#x2FEF] | [#x3001-#xD7FF] | [#xF900-#xFDCF] | [#xFDF0-#xFFFD] | [#x10000-#xEFFFF]
 
 
-anglebrackiri (<[^\x00-\x20<>"{}|^`\\]+>)
+anglebrackiri (<[^\x00-\x20<>"{}|-^`\\]+>)
 
 irirefval ([^\x00-\x20<>"{}|^`\\]+>)
 langstring [a-zA-Z\-]+
 echar ([\\][tbnrf"'\\])
 uchar ("\\u"hex hex hex hex)
-singlequotedstringval ([^\x27\x5C\xA\xD])+
-doublequotedstringval ([^\x22\x5C\xA\xD])+
-doublequotedstring_specialval (\\[\'\"\\])+
+singlequotedstringval ([^\x27\x5C\x0A\x0D])+
+doublequotedstringval ([^\x22\x5C\x0A\x0D])+
+doublequotedstring_specialval (\\[\'\"\\nt])+
+bigutf8 ([#xE0-#xE1])+
 bnodeval [A-Za-z0-9_-]+
+start2 [\xC1-\xDF]
+start3 [\xE0-\xEF]
+start4 [\xF0-\xF7]
+cont [\x80-\xBF]
 
 
 %%
@@ -64,19 +69,26 @@ bnodeval [A-Za-z0-9_-]+
 	yylval.myterm.val = yytext + 1;
 	BEGIN(doublequotedstring);
 }
-<doublequotedstring>{doublequotedstringval} {}
-<doublequotedstring>{doublequotedstring_specialval} {}
+<doublequotedstring>({start2}{cont})+ {}
+<doublequotedstring>({start3}{cont}{cont})+ {}
+<doublequotedstring>({start4}{cont}{cont}{cont})+ {}
+<doublequotedstring>([\x20\x21\x23-\x5B\x5D-\x7F])+ {}
+<doublequotedstring>(\\[\'\"\\nt]) {}
 <INITIAL>"\'" {
 	yylval.myterm.val = yytext + 1;
 	BEGIN(singlequotedstring);
 }
-<singlequotedstring>{singlequotedstringval} {}
+<singlequotedstring>({start2}{cont})+ {}
+<singlequotedstring>({start3}{cont}{cont})+ {}
+<singlequotedstring>({start4}{cont}{cont}{cont})+ {}
+<singlequotedstring>([\x20\x21\x23-\x26\x28-\x5B\x5D-\x7F])+ {}
+<singlequotedstring>(\\[\'\"\\nt]) {}
 <doublequotedstring>"\"^^<" {
-	yylval.myterm.len = yytext - yylval.myterm.val - 1;
+	yylval.myterm.len = yytext - yylval.myterm.val;
 	BEGIN(iriref_type_literal);
 }
 <singlequotedstring>"\'^^<" {
-	yylval.myterm.len = yytext - yylval.myterm.val - 1;
+	yylval.myterm.len = yytext - yylval.myterm.val;
 	BEGIN(iriref_type_literal);
 }
 <iriref_type_literal>{irirefval} {
@@ -90,12 +102,12 @@ bnodeval [A-Za-z0-9_-]+
 
 <doublequotedstring>"\"@" {
 	yylval.myterm.type = 3;
-	yylval.myterm.len = yytext - yylval.myterm.val-1;
+	yylval.myterm.len = yytext - yylval.myterm.val;
 	BEGIN(lang_literal);
 }
 <singlequotedstring>"\'@" {
 	yylval.myterm.type = 3;
-	yylval.myterm.len = yytext - yylval.myterm.val-1;
+	yylval.myterm.len = yytext - yylval.myterm.val;
 	BEGIN(lang_literal);
 }
 <lang_literal>{lang} {
@@ -107,7 +119,7 @@ bnodeval [A-Za-z0-9_-]+
 
 
 <doublequotedstring>"\"" {
-	yylval.myterm.len = yytext - yylval.myterm.val - 1;
+	yylval.myterm.len = yytext - yylval.myterm.val;
 	yylval.myterm.type = 2;
 	yylval.myterm.suffix = NULL;
 	yylval.myterm.suffix_len = 0;
@@ -115,7 +127,7 @@ bnodeval [A-Za-z0-9_-]+
 	return TYPEDLITERAL_T;
 }
 <singlequotedstring>"\'" {
-	yylval.myterm.len = yytext - yylval.myterm.val - 1;
+	yylval.myterm.len = yytext - yylval.myterm.val;
 	yylval.myterm.type = 2;
 	yylval.myterm.suffix = NULL;
 	yylval.myterm.suffix_len = 0;
